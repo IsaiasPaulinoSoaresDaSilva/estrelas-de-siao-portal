@@ -28,3 +28,14 @@ if(foreground && !reduced){
 }
 if(!reduced && 'IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target)}}),{threshold:.06});document.querySelectorAll('.timeline article,.unit,.photo,.event').forEach(el=>{el.classList.add('reveal');observer.observe(el)})}
 if(!reduced && matchMedia('(hover:hover) and (pointer:fine)').matches){document.querySelectorAll('.unit').forEach(card=>{card.addEventListener('pointermove',e=>{const box=card.getBoundingClientRect();const x=(e.clientX-box.left)/box.width-.5,y=(e.clientY-box.top)/box.height-.5;card.style.transform=`perspective(900px) rotateX(${-y*6}deg) rotateY(${x*6}deg) translateY(-5px)`});card.addEventListener('pointerleave',()=>card.style.transform='')})}
+
+// Uma nuvem tridimensional projetada em Canvas, limitada à área da abertura.
+const nebula=document.querySelector('#nebula');
+if(nebula){
+ const context=nebula.getContext('2d');const host=nebula.parentElement;let nw=0,nh=0,cloud=[],frame=0,visible=true,angle=0,lastTime=0;
+ function sizeCloud(){const rect=nebula.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);nw=rect.width;nh=rect.height;nebula.width=Math.round(nw*d);nebula.height=Math.round(nh*d);context.setTransform(d,0,0,d,0,0);const count=nw<550?140:240;cloud=Array.from({length:count},()=>{const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random()),y=(Math.random()-.5)*1.4;return{x:Math.cos(a)*r,y,z:Math.sin(a)*r,glow:Math.random(),radius:.4+Math.random()*1.4}});paint()}
+ function paint(){context.clearRect(0,0,nw,nh);const scale=Math.min(nw,nh)*.38;const c=Math.cos(angle),s=Math.sin(angle);const projected=cloud.map(p=>{const x=p.x*c-p.z*s,z=p.x*s+p.z*c,depth=2.8+z*.75;return{x:nw/2+x*scale*2.1/depth,y:nh/2+p.y*scale*1.9/depth,z,depth,p}}).sort((a,b)=>a.z-b.z);for(const q of projected){const alpha=Math.max(.12,Math.min(.85,.3+(q.z+1)*.2+q.p.glow*.12));const radius=q.p.radius*(3/q.depth);context.fillStyle=`rgba(${q.p.glow>.8?'241,185,189':'236,211,161'},${alpha})`;context.beginPath();context.arc(q.x,q.y,radius,0,Math.PI*2);context.fill();if(q.p.glow>.96){context.fillStyle=`rgba(250,225,179,${alpha*.6})`;context.fillRect(q.x-radius*3,q.y-.35,radius*6,.7);context.fillRect(q.x-.35,q.y-radius*3,.7,radius*6)}}}
+ function tick(time){if(!visible||document.hidden){frame=0;return}if(time-lastTime>32){angle+=.0017;paint();lastTime=time}frame=requestAnimationFrame(tick)}
+ function start(){if(!reduced&&visible&&!document.hidden&&!frame)frame=requestAnimationFrame(tick)}
+ addEventListener('resize',sizeCloud);document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()});if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)start()}).observe(host);sizeCloud();start();
+}
